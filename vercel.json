@@ -1,0 +1,13 @@
+{
+  "framework": null,
+  "buildCommand": "npm run build",
+  "outputDirectory": "dist",
+  "rewrites": [
+    {"source": "/participar", "destination": "/index.html"},
+    {"source": "/pantalla", "destination": "/index.html"},
+    {"source": "/moderador", "destination": "/index.html"}
+  ],
+  "headers": [
+    {"source": "/(.*)", "headers": [{"key":"X-Content-Type-Options","value":"nosniff"},{"key":"Referrer-Policy","value":"same-origin"}]}
+  ]
+}

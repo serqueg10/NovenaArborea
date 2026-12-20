@@ -1,0 +1,8 @@
+import {initial} from './engine.mjs';
+export const memoryDB=()=>{let data=initial(),version=0;return {async read(){return {data:structuredClone(data),version}},async write(expected,next){if(expected!==version)return false;data=structuredClone(next);version++;return true;}}};
+export function supabaseDB(env=process.env){
+ const base=env.SUPABASE_URL?.replace(/\/$/,'');const secret=env.SUPABASE_SERVICE_ROLE_KEY;if(!base||!secret)throw Error('Faltan SUPABASE_URL y SUPABASE_SERVICE_ROLE_KEY en Vercel.');
+ const headers={apikey:secret,'Content-Type':'application/json',...(secret.split('.').length===3?{Authorization:'Bearer '+secret}:{})};
+ async function req(path,options={}){const res=await fetch(base+'/rest/v1/'+path,{...options,headers:{...headers,...options.headers}});if(!res.ok)throw Error('Base de datos: '+res.status+' '+(await res.text()).slice(0,200));return res.status===204?null:res.json();}
+ return {async read(){let rows=await req('navidad_state?id=eq.navidad&select=version,data');if(rows.length)return rows[0];await req('navidad_state?on_conflict=id',{method:'POST',headers:{Prefer:'resolution=ignore-duplicates,return=representation'},body:JSON.stringify({id:'navidad',version:0,data:initial()})});rows=await req('navidad_state?id=eq.navidad&select=version,data');if(!rows.length)throw Error('No fue posible inicializar la sala.');return rows[0];},async write(expected,data){const rows=await req('navidad_state?id=eq.navidad&version=eq.'+expected,{method:'PATCH',headers:{Prefer:'return=representation'},body:JSON.stringify({version:Number(expected)+1,data})});return rows.length===1;}};
+}
